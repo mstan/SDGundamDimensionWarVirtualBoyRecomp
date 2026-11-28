@@ -1,9 +1,9 @@
 # Adaptive widescreen mod
 
-Install `dist/sd-gundam-widescreen-0.1.0.vbmod`, enable **Adaptive widescreen**
-in Mods, and select **Aspect ratio** in its detail panel. It is off by default
-and works independently of English and color. Rebuild the game with the pinned
-framework before installing this package.
+Fresh builds include **Adaptive widescreen** with **Fit to screen** enabled.
+Saved aspect and on/off choices are preserved. Select **Aspect ratio** in the
+Mods detail panel to change it. Widescreen works independently of English and
+color. Rebuild the game with the pinned framework when updating the package.
 
 ```powershell
 .\tools\play.ps1 -Language en -Color on -Widescreen adaptive

@@ -77,6 +77,10 @@ add_custom_target(sd-gundam-color-package ALL
     VERBATIM)
 add_custom_target(sd-gundam-widescreen-package ALL
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_widescreen.py"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/mods/widescreen"
+        "$<TARGET_FILE_DIR:vb-runtime>/mods/packages/sd-gundam-widescreen/0.1.0"
     BYPRODUCTS "${CMAKE_CURRENT_SOURCE_DIR}/dist/sd-gundam-widescreen-0.1.0.vbmod"
     DEPENDS tools/build_widescreen.py mods/widescreen/manifest.toml
     VERBATIM)
+add_dependencies(vb-runtime sd-gundam-widescreen-package)

@@ -9,14 +9,15 @@ received a complete playthrough. This is a Windows x64 prerelease.
 2. Run `SDGundamDimensionWarVirtualBoyRecomp.exe`, select your own original
    Japanese `.vb` cartridge, and press **Play**.
 3. Open **Mods**, select **Install .vbmod**, and choose any included package.
-   Enable **English story text**, **Gundam reference colors**, or **Adaptive
-   widescreen** independently. Restart after changing language.
+   Enable **English story text** or **Gundam reference colors** independently.
+   Adaptive widescreen is preinstalled with **Fit to screen** enabled.
+   Restart after changing language.
 
-The default is Japanese, original red, native aspect ratio and 4x internal
+The default is Japanese, original red, adaptive Fit to screen and 4x internal
 resolution. Saved settings override that fresh-profile default. The shared GPU
 renderer enhances stock presentation; color and widescreen callbacks retain
 native rendering. Widescreen
-offers 16:9, 21:9, 32:9 and Adaptive (fit window). The accepted tactical
+offers 16:9, 21:9, 32:9 and Fit to screen. The accepted tactical
 starfield continuation fills wide margins using native-sized star motifs.
 The ZIP and separate mod downloads contain identical packages:
 
