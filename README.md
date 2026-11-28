@@ -127,9 +127,10 @@ See [color references, authoring, and validation](docs/COLOR.md).
 
 ## Widescreen mod
 
-The optional `dist/sd-gundam-widescreen-0.1.0.vbmod` expands tactical and battle
-views. Choose **16:9**, **21:9**, **32:9**, or **Adaptive (fit window)** in its
-Mods detail panel. It is off by default and composes with English and color:
+The bundled `dist/sd-gundam-widescreen-0.1.0.vbmod` expands tactical and battle
+views. Fresh builds enable **Fit to screen**; saved choices are preserved.
+Choose **16:9**, **21:9**, **32:9**, or **Fit to screen** in its Mods detail panel.
+It composes with English and color:
 `tools/play.ps1 -Language en -Color on -Widescreen adaptive`.
 Resize the window to expand the adaptive view. Menus retain their original
 proportions; expanded views reveal native submitted artwork. Tactical stars
@@ -173,7 +174,8 @@ then assessment of native widescreen
 (`.4`). Widescreen depends on what the game's scene and camera data support.
 See [localization reference](docs/LOCALIZATION.md) for the supplied IPS audit
 and the Endless Duel text/glyph workflow. Full-roster color and adaptive
-widescreen are available as independent opt-in mods.
+widescreen are available as independent mods; color is opt-in and fresh
+profiles enable adaptive widescreen.
 
 See [LICENSE.md](LICENSE.md). Game content and dependencies retain their own rights.
 

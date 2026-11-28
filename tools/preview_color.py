@@ -22,10 +22,12 @@ def main():
     p.add_argument('--widescreen',choices=('16:9','21:9','32:9','adaptive'))
     p.add_argument('--port',type=int,default=4890)
     p.add_argument('--title',default='SD Gundam Color Preview - separate save profile')
+    p.add_argument('--authorized-window-input', action='store_true')
     args=p.parse_args()
+    if not args.authorized_window_input:p.error('Explicit owner window-input authorization required')
     profile=args.profile.resolve();profile.mkdir(parents=True,exist_ok=False)
     sys.path.insert(0,str(args.framework.resolve()/'tools'))
-    from debug_client import DebugClient
+    from test_session import TestSession
     if args.input_save:
         save=profile/'saves/sd-gundam-dimension-war.sav';save.parent.mkdir()
         shutil.copy2(args.input_save,save)
@@ -41,17 +43,15 @@ def main():
         command+=['--install-mod',str(ROOT/'dist/sd-gundam-widescreen-0.1.0.vbmod'),
                   '--enable-mod','sd-gundam-widescreen:widescreen','--set-mod-option',
                   'sd-gundam-widescreen:widescreen:aspect='+args.widescreen]
-    with socket.socket() as probe:
-        probe.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1);probe.bind(('127.0.0.1',args.port))
-    with (profile/'host.log').open('wb') as log:
-        process=subprocess.Popen(command,cwd=profile,env=env,creationflags=subprocess.CREATE_NO_WINDOW,stdout=log,stderr=log)
+    session=TestSession(command, profile, args.port, env)
+    process=session.process
     user=ctypes.WinDLL('user32',use_last_error=True)
     user.GetWindowThreadProcessId.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.DWORD)]
     user.GetClassNameW.argtypes=[wintypes.HWND,wintypes.LPWSTR,ctypes.c_int]
     user.SetWindowPos.argtypes=[wintypes.HWND,wintypes.HWND,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,wintypes.UINT]
     user.SetWindowTextW.argtypes=[wintypes.HWND,wintypes.LPCWSTR]
     callback=ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
-    hwnd=None;client=None
+    hwnd=None;client=session.client
     @callback
     def find(handle,_):
         nonlocal hwnd
@@ -60,12 +60,11 @@ def main():
         if pid.value==process.pid and name.value=='SDL_app':hwnd=handle
         return True
     try:
-        deadline=time.monotonic()+20
-        while time.monotonic()<deadline:
+        while True:
             if process.poll() is not None:raise RuntimeError('Preview exited at startup; see host.log')
             user.EnumWindows(find,0)
             if not client:
-                try:client=DebugClient(args.port,timeout=60)
+                try:client=session.client
                 except OSError:pass
             if client and hwnd:break
             time.sleep(.05)
@@ -91,13 +90,10 @@ def main():
         (profile/'preview.json').write_text(json.dumps(report,indent=2)+'\n')
         print(json.dumps(report,indent=2))
     except Exception:
-        if client:
-            try:client.command('quit')
-            except Exception:pass
-        if process.poll() is None:process.terminate();process.wait(timeout=5)
+        session.close()
         raise
-    finally:
-        if client:client.close()
+    else:
+        session.detach()  # explicit owner-facing handoff; retain the live game
     # The visible game is intentionally left running for the owner.
 
 if __name__=='__main__':main()

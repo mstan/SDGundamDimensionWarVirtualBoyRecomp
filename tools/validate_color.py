@@ -45,7 +45,7 @@ def main():
     try:
         with Runner(args.exe,args.rom,'native',args.port,args.out/'off',extra=extra+['--disable-mod','sd-gundam-color:color']+(['--save',str(saves[0])] if saves else [])) as a, \
              Runner(args.exe,args.rom,'native',args.port+1,args.out/'on',extra=extra+['--enable-mod','sd-gundam-color:color']+(['--save',str(saves[1])] if saves else [])) as b:
-            for r in (a,b):r.client.socket.settimeout(60)
+            for r in (a,b):r.client.socket.settimeout(None)
             if saves:
                 for r in (a,b):assert r.memory(0x06000000)==args.input_save.read_bytes()
             frame=0

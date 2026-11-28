@@ -52,7 +52,7 @@ captures, credentials and analysis databases. Dependency pin files match the
 Git submodule entries. Older validation records retain their original binary
 and package hashes; this report identifies the fresh publication build.
 
-![All three opt-in mods](launcher-mods.png)
+![Three independent mods](launcher-mods.png)
 
 ![Four aspect-ratio choices](launcher-widescreen.png)
 

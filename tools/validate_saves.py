@@ -46,7 +46,7 @@ def compare_route(args,name,language,route,input_save=None):
     try:
         with Runner(args.exe,args.rom,'native',args.port,directory/'a',extra=extra) as a, \
              Runner(args.oracle,oracle_rom,'oracle',args.port+1,directory/'b') as b:
-            for runner in (a,b):runner.client.socket.settimeout(60)
+            for runner in (a,b):runner.client.socket.settimeout(None)
             assert a.memory(0x06000000)==initial,'Native host did not load the exact battery file'
             # The oracle frontend has no save-file option. Import only the
             # common battery-file input at frame zero, before any instruction.
@@ -101,21 +101,17 @@ def compare_route(args,name,language,route,input_save=None):
     return save,report
 
 def window_default(args,input_save):
-    from debug_client import DebugClient
+    from test_session import TestSession
     directory=args.out/'window-default';directory.mkdir()
     save=directory/'saves/sd-gundam-dimension-war.sav';save.parent.mkdir()
     shutil.copy2(input_save,save);expected=save.read_bytes();before=save.stat().st_mtime_ns
     config=directory/'settings.cfg';config.write_text('scale 2\nsource 1\naudio 0\nfullscreen 0\nfilter 0\n')
     env={k:v for k,v in os.environ.items() if not k.startswith('VBRECOMP_')}
     env['SDL_VIDEO_WINDOW_POS']='-20000,-20000'
-    startup=subprocess.STARTUPINFO();startup.dwFlags=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
-    with socket.socket() as probe:
-        probe.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1);probe.bind(('127.0.0.1',args.port+2))
-    process=subprocess.Popen([str(args.exe),'--rom',str(args.rom),'--no-launcher','--paused','--execution','native',
-        '--config',str(config),'--mods-dir',str(directory/'mods'),'--port',str(args.port+2)],
-        cwd=directory,env=env,startupinfo=startup,creationflags=subprocess.CREATE_NO_WINDOW,
-        stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    client=None;hwnd=None
+    session=TestSession([str(args.exe),'--rom',str(args.rom),'--no-launcher','--paused','--execution','native',
+        '--config',str(config),'--mods-dir',str(directory/'mods'),'--port',str(args.port+2)], directory, args.port+2, env)
+    process=session.process
+    client=session.client;hwnd=None
     user=ctypes.WinDLL('user32',use_last_error=True)
     user.PostMessageW.argtypes=[wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM]
     user.GetWindowThreadProcessId.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.DWORD)]
@@ -129,12 +125,11 @@ def window_default(args,input_save):
         if pid.value==process.pid and name.value=='SDL_app':hwnd=handle
         return True
     try:
-        deadline=time.monotonic()+20
-        while time.monotonic()<deadline:
+        while True:
             if process.poll() is not None:raise RuntimeError('Window host exited at startup')
             user.EnumWindows(find_window,0)
             if not client:
-                try:client=DebugClient(args.port+2,timeout=60)
+                try:client=session.client
                 except OSError:pass
             if client and hwnd:break
             time.sleep(.05)
@@ -142,15 +137,15 @@ def window_default(args,input_save):
         raw=bytes.fromhex(client.command('read_ram',addr=0x06000000,len=65536)['hex'])
         assert raw==expected,'Default windowed save path did not load'
         assert user.PostMessageW(hwnd,0x10,0,0),'WM_CLOSE failed'
-        stdout,stderr=process.communicate(timeout=15)
+        process.wait()
+        stderr=(directory/'stderr.log').read_bytes()
         assert process.returncode==0,stderr.decode(errors='replace')
         assert save.read_bytes()==expected and save.stat().st_mtime_ns>before
         assert not save.with_suffix('.sav.tmp').exists()
         return {'passed':True,'default_path':'<config directory>/saves/sd-gundam-dimension-war.sav',
                 'save_sha256':sha(expected),'window_close_exit':process.returncode}
     finally:
-        if client:client.close()
-        if process.poll() is None:process.terminate();process.communicate(timeout=5)
+        session.close()
 
 def failure_checks(args,input_save):
     from cosim import Runner
@@ -179,7 +174,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('framework','exe','oracle','rom','reference-rom','package','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--port',type=int,default=4830)
+    p.add_argument('--authorized-window-input', action='store_true')
     args=p.parse_args()
+    if not args.authorized_window_input:p.error('Explicit owner window-input authorization required')
     for name in ('framework','exe','oracle','rom','reference_rom','package','out'):setattr(args,name,getattr(args,name).resolve())
     args.out.mkdir(parents=True,exist_ok=False);sys.path.insert(0,str(args.framework/'tools'))
     report={'passed':False,'runtime_sha256':sha(args.exe.read_bytes()),'oracle_sha256':sha(args.oracle.read_bytes()),

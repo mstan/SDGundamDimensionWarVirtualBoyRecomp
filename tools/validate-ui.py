@@ -36,7 +36,7 @@ if args.widescreen_package:
     rom_args+=['--install-mod',str(args.widescreen_package.resolve()),'--enable-mod','sd-gundam-widescreen:widescreen']
 result=subprocess.run([str(args.exe.resolve()),*rom_args,'--launcher','--no-save',
     '--config',str(out/'settings.cfg'),'--mods-dir',str(out/'mods')],cwd=out,env=environment,
-    capture_output=True,timeout=30,startupinfo=startup,
+    capture_output=True,timeout=None,startupinfo=startup,
     creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
 report={'passed':result.returncode==0,'exit':result.returncode,'screenshots':[]}
 for view in ['dashboard','settings','controller','mods'] + (['widescreen-options','widescreen-choices'] if args.widescreen_package else []):

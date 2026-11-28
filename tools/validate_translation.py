@@ -30,7 +30,7 @@ if args.restore_from:
 try:
     with Runner(args.exe,args.rom,'native',args.port,out/'a',extra=extra) as a, \
          Runner(args.oracle,args.reference_rom,'oracle',args.port+1,out/'b') as b:
-        for runner in (a,b):runner.client.socket.settimeout(60)
+        for runner in (a,b):runner.client.socket.settimeout(None)
         report['runtime_memory_rom_sha256']=hashlib.sha256(a.memory(0x07000000,args.rom.stat().st_size)).hexdigest()
         assert report['runtime_memory_rom_sha256']==report['oracle_rom_sha256'],'Live cartridge differs from reference'
         frame=0

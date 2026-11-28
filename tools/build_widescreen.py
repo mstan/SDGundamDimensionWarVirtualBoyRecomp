@@ -1,4 +1,4 @@
-"""Package the opt-in viewport selection; implementation is linked into the game."""
+"""Package the default adaptive viewport; implementation is linked into the game."""
 from pathlib import Path
 import hashlib
 import zipfile
