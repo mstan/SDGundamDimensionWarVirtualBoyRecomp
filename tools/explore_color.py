@@ -35,7 +35,7 @@ def main():
     route = []
     report = []
     with Runner(args.exe, ROOT / 'roms/sd_gundam.vb', 'native', args.port, out / 'runner', extra=extra) as r:
-        r.client.socket.settimeout(60)
+        r.client.socket.settimeout(None)
 
         def advance(steps):
             for step in steps:

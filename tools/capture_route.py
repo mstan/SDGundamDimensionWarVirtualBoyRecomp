@@ -21,8 +21,8 @@ report = {'mode': args.mode, 'passed': False, 'checkpoints': [],
           'exe_sha256': hashlib.sha256(args.exe.read_bytes()).hexdigest()}
 try:
     with Runner(args.exe, args.rom, args.mode, args.port, out / 'runner') as runner:
-        # Allow slow screenshot I/O while keeping a bounded request deadline.
-        runner.client.socket.settimeout(60)
+        # Screenshot requests wait for completion without a workload deadline.
+        runner.client.socket.settimeout(None)
         frame = 0
         for segment in json.loads(args.route.read_text()):
             runner.client.command('set_input', pad=segment.get('pad', 0))

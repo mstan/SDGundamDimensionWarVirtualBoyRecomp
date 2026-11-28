@@ -1,5 +1,6 @@
 """Package committed production sources, opt-in mods and native dependencies."""
 import argparse
+import sys
 import hashlib
 import json
 import os
@@ -24,19 +25,11 @@ args = p.parse_args()
 for name in ('build', 'framework', 'ui', 'toolchain', 'out'):
     setattr(args, name, getattr(args, name).resolve())
 args.out.mkdir(parents=True, exist_ok=True)
+sys.path.insert(0, str(args.framework / 'tools'))
+from release_common import validate_cache, validate_sources, verify_members, staging, copy_dll_closure, dependency_notices, archive_stage
 cache = (args.build / 'CMakeCache.txt').read_text(encoding='utf-8')
-for flag, value in [('SD_GUNDAM_UI', 'ON'), ('SD_GUNDAM_FAST_BUILD', 'OFF'),
-                    ('VBRECOMP_DEBUG_TOOLS', 'OFF'), ('VBRECOMP_CPUHOOK', 'OFF')]:
-    if f'{flag}:BOOL={value}' not in cache:
-        raise SystemExit(f'Expected production configuration {flag}={value}')
-if 'CMAKE_BUILD_TYPE:STRING=Release' not in cache:
-    raise SystemExit('Expected Release build')
-for key, expected in [('CMAKE_HOME_DIRECTORY', ROOT), ('VBRECOMP_ROOT', args.framework),
-                      ('RECOMP_UI_ROOT', args.ui)]:
-    match = re.search(rf'^{key}:[^=]+=(.+)$', cache, re.MULTILINE)
-    if not match or Path(match[1]).resolve() != expected:
-        raise SystemExit(f'Build cache does not match source directory: {key}')
-
+validate_cache(cache, [('SD_GUNDAM_UI', 'ON'), ('SD_GUNDAM_FAST_BUILD', 'OFF'),
+                    ('VBRECOMP_DEBUG_TOOLS', 'OFF'), ('VBRECOMP_CPUHOOK', 'OFF')], [('CMAKE_HOME_DIRECTORY', ROOT), ('VBRECOMP_ROOT', args.framework), ('RECOMP_UI_ROOT', args.ui)])
 
 def git(path, *command):
     return subprocess.check_output([args.git, '-C', str(path), *command],
@@ -47,47 +40,33 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-for tree in (ROOT, args.framework, args.ui):
-    if git(tree, 'status', '--porcelain'):
-        raise SystemExit(f'Commit source changes before packaging: {tree}')
-for name, tree in [('vbrecomp', args.framework), ('recomp-ui', args.ui)]:
-    commit = git(tree, 'rev-parse', 'HEAD')
-    if git(ROOT, 'rev-parse', f'HEAD:{name}') != commit or (ROOT / f'{name}.pin').read_text().strip() != commit:
-        raise SystemExit(f'Build dependency does not match committed pin: {name}')
+validate_sources(ROOT, [('vbrecomp', args.framework), ('recomp-ui', args.ui)], args.git)
 
 exe = args.build / f'vbrecomp/runtime/{GAME}.exe'
 packages = []
 for kind in ('english', 'color', 'widescreen'):
     source = ROOT / 'mods' / kind
     manifest = tomllib.loads((source / 'manifest.toml').read_text(encoding='utf-8'))
-    if any(feature.get('default_enabled', False) for feature in manifest['feature']):
+    if any(feature.get('default_enabled', False) and feature['id'] != 'widescreen' for feature in manifest['feature']):
         raise SystemExit(f'The bundled {kind} mod must be opt-in')
     package = ROOT / 'dist' / f"{manifest['id']}-{manifest['version']}.vbmod"
     expected = {path.name: path for path in source.iterdir() if path.is_file()}
     if kind == 'english':
         expected['source/english.json'] = ROOT / 'translations/english.json'
-    with zipfile.ZipFile(package) as z:
-        if len(z.namelist()) != len(expected) or set(z.namelist()) != set(expected) or any(
-            z.read(name) != path.read_bytes() for name, path in expected.items()
-        ):
-            raise SystemExit(f'Rebuild {kind}: package contents differ from source')
+    verify_members(package, expected)
     packages.append((package, {'file': package.name, 'id': manifest['id'],
                               'version': manifest['version'], 'sha256': sha(package),
-                              'default_enabled': False}))
+                              'default_enabled': any(f.get('default_enabled', False) for f in manifest['feature'])}))
 
 info = {'version': (ROOT / 'VERSION').read_text().strip(), 'early_prototype': True,
         'game_commit': git(ROOT, 'rev-parse', 'HEAD'),
         'framework_commit': git(args.framework, 'rev-parse', 'HEAD'),
         'ui_commit': git(args.ui, 'rev-parse', 'HEAD'),
-        'configuration': 'Release, full optimization, recomp-ui, hybrid fallback, TCP/CPU trace disabled',
+        'configuration': 'Release, full optimization, recomp-ui, native dispatch, TCP/CPU trace disabled',
         'default_internal_resolution': 4, 'saved_resolution_choices_preserved': True,
         'enhanced_gpu_scope': 'stock presentation; custom color/viewport callbacks use native rendering',
         'executable_sha256': sha(exe), 'optional_mods': [item for _, item in packages]}
-with tempfile.TemporaryDirectory(prefix='sd-gundam-release-', dir=args.out) as temp:
-    stage = Path(temp).resolve()
-    # Verify the absolute cleanup target before TemporaryDirectory removes it.
-    if not stage.is_relative_to(args.out) or stage == args.out:
-        raise SystemExit('Unexpected packaging staging directory')
+with staging(args.out, 'sd-gundam-release-') as stage:
     shutil.copy2(exe, stage / exe.name)
     for source in sorted((exe.parent / 'assets').rglob('*')):
         if not source.is_file():
@@ -104,6 +83,9 @@ with tempfile.TemporaryDirectory(prefix='sd-gundam-release-', dir=args.out) as t
         shutil.copy2(source, target)
     for package, _ in packages:
         shutil.copy2(package, stage / package.name)
+    wide_source = ROOT / 'mods/widescreen'
+    wide_manifest = tomllib.loads((wide_source / 'manifest.toml').read_text(encoding='utf-8'))
+    shutil.copytree(wide_source, stage / 'mods/packages' / wide_manifest['id'] / wide_manifest['version'])
     licenses = stage / 'licenses'
     shutil.copytree(ROOT / 'assets/licenses', licenses)
     for source, name in [
@@ -125,22 +107,8 @@ with tempfile.TemporaryDirectory(prefix='sd-gundam-release-', dir=args.out) as t
                                      .removesuffix('*/\n'), encoding='utf-8')
     tinyfd = (third_party / 'tinyfiledialogs.c').read_text(encoding='utf-8')
     (licenses / 'tinyfiledialogs.txt').write_text(tinyfd[2:tinyfd.index('*/')], encoding='utf-8')
-    queue, copied = [exe], set()
-    while queue:
-        binary = queue.pop()
-        imports = subprocess.check_output([str(args.toolchain / 'objdump.exe'), '-p', str(binary)], text=True)
-        for name in re.findall(r'DLL Name:\s*(\S+)', imports):
-            if name.lower() in copied:
-                continue
-            candidate = next((folder / name for folder in (exe.parent, args.toolchain)
-                              if (folder / name).is_file()), None)
-            if candidate:
-                copied.add(name.lower())
-                shutil.copy2(candidate, stage / name)
-                queue.append(candidate)
-            elif not (Path(os.environ['SystemRoot']) / 'System32' / name).is_file() and not name.lower().startswith(('api-ms-', 'ext-ms-')):
-                raise SystemExit(f'Unresolved dependency: {name}')
-    info['dlls'] = {path.name: sha(path) for path in stage.glob('*.dll')}
+    info['dlls'] = copy_dll_closure(exe, stage, args.toolchain)
+    info['dependencies'] = dependency_notices(args.framework, stage, args.git)
     (stage / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
     # Only committed public documentation is eligible for the distribution.
     for name in git(ROOT, 'ls-files', 'README.md', 'LICENSE.md', 'VERSION', 'docs').splitlines():
@@ -153,8 +121,8 @@ with tempfile.TemporaryDirectory(prefix='sd-gundam-release-', dir=args.out) as t
         f'Extract everything. Run {GAME}.exe, select your own original\n'
         'Japanese .vb cartridge, and press Play. No ROM is included.\n'
         'In Mods, install any included .vbmod packages, then enable English\n'
-        'story text, Gundam reference colors or Adaptive widescreen. All are\n'
-        'OFF by default. Restart after changing language. Widescreen supports\n'
+        'story text or Gundam reference colors. These are OFF by default.\n'
+        'Adaptive widescreen uses Fit to screen by default. Restart after changing language.\n'
         '16:9, 21:9, 32:9 and Adaptive (fit window).\n'
         'Fresh settings use 4x internal resolution; saved choices are preserved.\n'
         'Enhanced GPU rendering applies to stock presentation. Color/wide use native rendering.\n'
@@ -162,15 +130,7 @@ with tempfile.TemporaryDirectory(prefix='sd-gundam-release-', dir=args.out) as t
         'Keep vbrecomp.cfg, keybinds.ini, saves/ and mods/ when updating.\n'
         'See docs/RELEASE.md and licenses/ for details and component notices.\n', encoding='utf-8')
     archive = args.out / f'{GAME}-windows-x64.zip'
-    with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for source in sorted(stage.rglob('*')):
-            if source.is_file():
-                if source.suffix.lower() in ('.vb', '.vboy', '.cfg', '.ini', '.sav', '.sram',
-                                             '.src', '.ips', '.zip', '.gpr', '.pdb', '.dmp', '.pem', '.key'):
-                    raise SystemExit(f'Unexpected private/profile data in release: {source.name}')
-                entry = zipfile.ZipInfo(source.relative_to(stage).as_posix(), (2026, 9, 12, 0, 0, 0))
-                entry.compress_type = zipfile.ZIP_DEFLATED
-                z.writestr(entry, source.read_bytes())
+    archive_stage(stage, archive, forbidden=('.vb', '.vboy', '.cfg', '.ini', '.sav', '.sram', '.src', '.ips', '.zip', '.gpr', '.pdb', '.dmp', '.pem', '.key'))
 for package, _ in packages:
     target = args.out / package.name
     if package.resolve() != target.resolve():

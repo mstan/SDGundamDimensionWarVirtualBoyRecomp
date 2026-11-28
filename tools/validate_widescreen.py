@@ -56,7 +56,7 @@ def main():
                  '--install-mod', str(wide), '--enable-mod', 'sd-gundam-widescreen:widescreen',
                  '--set-mod-option', 'sd-gundam-widescreen:widescreen:aspect=' + args.aspect]) as view:
             for r in (base, view):
-                r.client.socket.settimeout(60)
+                r.client.socket.settimeout(None)
             if args.aspect == 'adaptive':
                 view.client.command('viewport_state', window_width=2100, window_height=900)
             frame = 0

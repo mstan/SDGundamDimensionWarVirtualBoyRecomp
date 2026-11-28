@@ -15,7 +15,7 @@ name = "Adaptive widescreen"
 description = "Reveal scene edges and anchor the battle HUD. Title and menu artwork retain their original proportions."
 group = "Video"
 channel = "experimental"
-default_enabled = false
+default_enabled = true
 
 [[option]]
 feature = "widescreen"
@@ -37,7 +37,7 @@ value = "32:9"
 label = "32:9"
 [[option.choice]]
 value = "adaptive"
-label = "Adaptive (fit window)"
+label = "Fit to screen"
 
 [[plugin]]
 feature = "widescreen"
