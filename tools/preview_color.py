@@ -35,7 +35,7 @@ def main():
     config.write_text('scale 3\nsource 1\naudio 1\nfullscreen 0\nfilter 0\n')
     env={k:v for k,v in os.environ.items() if not k.startswith('VBRECOMP_')}
     env['SDL_VIDEO_WINDOW_POS']='-20000,-20000'
-    command=[str(args.exe.resolve()),'--rom',str(args.rom.resolve()),'--no-launcher','--paused','--execution','native',
+    command=[str(args.exe.resolve()),'--rom',str(args.rom.resolve()),'--no-launcher','--paused',
              '--config',str(config),'--mods-dir',str(profile/'mods'),'--port',str(args.port)]
     for name,feature,version in (('english','english','0.1.0'),('color','color','0.2.2')):
         command+=['--install-mod',str(ROOT/f'dist/sd-gundam-{name}-{version}.vbmod'),'--enable-mod',f'sd-gundam-{name}:{feature}']

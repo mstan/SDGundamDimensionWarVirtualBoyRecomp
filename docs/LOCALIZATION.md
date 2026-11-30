@@ -55,10 +55,10 @@ surfaces through independent Beetle runs before implementing a runtime mod.
 The game must draw its own translated assets. Use exact source-byte guards,
 editable source strings/glyph maps, strict size/unsupported-glyph checks, and
 reversible activation. Avoid framebuffer text overlays and pixel-based screen
-detection. Runtime ROM data patches also need an audit for instruction bytes
-and codegen-embedded constants, which cannot be changed by writing the live
-ROM alone. Shared patch support belongs in vbrecomp; game assets and mappings
-belong here.
+detection. Runtime ROM patches may touch instruction bytes: vbrecomp withdraws
+any generated function whose bytes an enabled plan changes and runs it on its
+counted interpreter fallback. Shared patch support belongs in vbrecomp; game
+assets and mappings belong here.
 
 ## Editable native text
 
@@ -71,8 +71,8 @@ bytes between spans are preserved. Extending the character set requires
 checking the game's actual glyph coverage first.
 
 `tools/build_translation.py` validates the original ROM hash, rejects unknown
-glyphs, oversized strings, overlapping spans, and any intersection with generated
-instruction bytes. It generates an ignored C header containing exact original
+glyphs, oversized strings and overlapping spans, and reports any intersection with
+generated instruction bytes. It generates an ignored C header containing exact original
 guards and translated bytes, plus `dist/sd-gundam-english-0.1.0.vbmod`. Source
 strings are included in the package for reference; the trusted implementation
 is statically linked. Edit the JSON and rebuild to change the text. This is not
