@@ -108,7 +108,7 @@ def window_default(args,input_save):
     config=directory/'settings.cfg';config.write_text('scale 2\nsource 1\naudio 0\nfullscreen 0\nfilter 0\n')
     env={k:v for k,v in os.environ.items() if not k.startswith('VBRECOMP_')}
     env['SDL_VIDEO_WINDOW_POS']='-20000,-20000'
-    session=TestSession([str(args.exe),'--rom',str(args.rom),'--no-launcher','--paused','--execution','native',
+    session=TestSession([str(args.exe),'--rom',str(args.rom),'--no-launcher','--paused',
         '--config',str(config),'--mods-dir',str(directory/'mods'),'--port',str(args.port+2)], directory, args.port+2, env)
     process=session.process
     client=session.client;hwnd=None
