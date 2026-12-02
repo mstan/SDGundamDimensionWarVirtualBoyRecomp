@@ -1,6 +1,43 @@
 {
-    "module":  "sd_gundam",
-    "ui_option":  "SD_GUNDAM_UI",
-    "sha256":  "98d210dcbd1c5d836aa5bbf018eb26e971711b69b4423187bbb72178d5da9a92",
-    "rom_option":  "SD_GUNDAM_ROM"
+  "module": "sd_gundam",
+  "id": "sd-gundam-dimension-war",
+  "title": "SD Gundam: Dimension War Recompiled",
+  "executable": "SDGundamDimensionWarVirtualBoyRecomp",
+  "sha256": "98d210dcbd1c5d836aa5bbf018eb26e971711b69b4423187bbb72178d5da9a92",
+  "crc32": "0x44788197",
+  "region": "Japan",
+  "players": 1,
+  "internal_scale": 4,
+  "cover": "assets/boxart.tga",
+  "netplay": false,
+  "sources": [
+    "src/translation_mod.cpp",
+    "src/color_mod.cpp",
+    "src/widescreen_mod.cpp",
+    "src/widescreen_scene.cpp"
+  ],
+  "identity_sources": [
+    "translations/english.json"
+  ],
+  "widescreen": {
+    "package": "sd-gundam-widescreen",
+    "version": "0.1.0",
+    "description": "Extend supported tactical and battle views using the original scene and camera data."
+  },
+  "generators": [
+    {
+      "script": "tools/build_translation.py",
+      "args": [
+        "--rom", "{rom}",
+        "--framework", "{engine}",
+        "--generated-dir", "{generated}"
+      ],
+      "inputs": [
+        "translations/english.json"
+      ],
+      "outputs": [
+        "sd_gundam_translation.h"
+      ]
+    }
+  ]
 }

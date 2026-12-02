@@ -1,5 +1,7 @@
 # Battery saves
 
+Build, packaging and runtime diagnostics live in the shared engine. This document retains title data formats and historical coverage. See the [shared build guide](https://github.com/mstan/vbrecomp/blob/master/docs/TITLE_BUILD.md); input routes remain under `tests/`.
+
 SD Gundam has three in-game save areas. The shared host persists its 64 KiB
 cartridge RAM to a battery-save file. Japanese and English use the same game
 identity and save path; language selection does not create a separate save set.
@@ -33,35 +35,12 @@ This is normal shutdown/restart persistence, not crash recovery or a savestate
 system. Copy the `.sav` file while the game is closed to back it up or move it
 to another checkout. A truncated file is rejected rather than silently reset.
 
-## Reproducible validation
+## Historical save validation
 
-`tools/validate_saves.py` uses separate private profiles and normal pad input
-to create two saves, move the Gundam one grid position, and preserve both slots.
-It restarts in Japanese from the English-created save, loads the moved unit,
-saves to the third area, then restarts in English and loads that area. The
-normal window path and an actual window-close event are tested separately.
-Truncated-input and failed-write cases must preserve the prior files.
-
-Every labelled gameplay checkpoint compares CPU, WRAM, SRAM, VRAM, VIP,
-devices, both eye images, presentation, and audio against independent Beetle.
-The oracle frontend imports the same battery-file input at frame zero using
-its SRAM debug interface; CPU/work-memory/video state is never synchronized.
-All native runs require zero interpreter fallback. The live SRAM image must
-equal the file written after closing each process.
-
-```powershell
-python tools/validate_saves.py `
-  --framework '..\_wt-sd-gundam-vbrecomp' `
-  --exe 'build/vbrecomp/runtime/SDGundamDimensionWarVirtualBoyRecomp.exe' `
-  --oracle 'build/vbrecomp/runtime/vb-beetle.exe' `
-  --rom 'roms/sd_gundam.vb' --reference-rom 'reference/sd_gundam_english.vb' `
-  --package 'dist/sd-gundam-english-0.1.0.vbmod' `
-  --out 'validation/save-persistence-new'
-```
-
-Use a native Windows Python and a new output directory. The translated oracle
-input is prepared with `tools/inspect_inputs.py --write-reference-rom`.
-Private save files and complete captures remain under ignored `validation/`.
+The September 2026 checks compared the listed gameplay checkpoints and
+imported battery-file inputs. The live SRAM image matched the file after clean
+shutdown. Those historical comparisons are not additional gates for current HLE
+builds or a requirement to avoid the counted interpreter fallback.
 
 The inspected cartridge format places areas at offsets `0`, `0x5d0`, and
 `0xba0`, each with three `0x1f0` copies. Each copy includes the native

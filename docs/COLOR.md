@@ -1,5 +1,7 @@
 # Gundam reference color mod
 
+Build, packaging and runtime diagnostics live in the shared engine. This document retains title data formats and historical coverage. See the [shared build guide](https://github.com/mstan/vbrecomp/blob/master/docs/TITLE_BUILD.md); input routes remain under `tests/`.
+
 Version **0.2.2** extends the optional color mod to all **47 cartridge units**:
 five tactical layouts and both battle sheets, including later-roster mobile
 suits, mobile armors and warships. Shared masks cover Japanese/Latin text,
@@ -16,11 +18,6 @@ Rebuild the game for the expanded mask loader, then install
 `dist/sd-gundam-color-0.2.2.vbmod` in the launcher's Mods view and enable
 **Gundam reference colors**, or use:
 
-```powershell
-.\tools\play.ps1 -Language en -Color on
-.\tools\play.ps1 -Color off
-```
-
 The play helper installs 0.2.2 when missing, selecting the new package while
 retaining the profile's other mods and saves. `-Color saved` (the default)
 retains the existing selection. Older executables support only the opening
@@ -28,17 +25,6 @@ masks; install this package with the rebuilt game.
 
 The current development executable is in `build/widescreen-v2/`. Earlier review
 windows remain open on their separate builds and profiles. The new preview uses:
-
-```powershell
-.\tools\play.ps1 `
-  -Executable 'build/campaign/SDGundamDimensionWarVirtualBoyRecomp.exe' `
-  -Profile 'build/color-review-roster' -Language en -Color on
-```
-
-`tools/preview_color.py` prepares a **new** isolated profile, optionally copies
-the validated save with `--input-save`, loads Area 3 through ordinary controls,
-and leaves a real SDL game window running. See [SAVES.md](SAVES.md) for the
-cartridge's save commands. Validation uses separate profiles and copies of saves.
 
 ## Gundam references
 
@@ -91,20 +77,9 @@ The package contains **4,421 opening masks**, **63,249 catalog masks** and
 source fingerprints. Cartridge bytes, downloaded reference artwork, ROM patches
 and generated guest code are excluded.
 
-```powershell
-python tools/author_units.py
-python tools/build_color.py
-python tools/render_color_catalog.py --out validation/roster-review
-python -m unittest discover -s tests -v
-```
-
 Full-roster authoring needs the unchanged Japanese ROM and Pillow. Ordinary
 builds use committed masks and need no private captures or reference downloads.
 Diagnostic galleries contain cartridge artwork and stay in ignored `validation/`.
-
-The detailed opening masks are authored through `tools/author_color.py` and
-[colors/opening.json](../colors/opening.json), using private source captures
-from `tools/capture_color.py`. Their reproduction inputs are:
 
 | Output directory | Route | English package |
 |---|---|---|
@@ -124,13 +99,6 @@ native VRAM byte-for-byte, including both Rick Dias eyes.
 play through multiple enemy turns, ranged and melee combat, Rick Dias/Zaku and
 GP-01 Fb/Rick Dom encounters, effects and tactical warship views. No guest memory
 writes or gameplay shortcuts are used.
-
-`tools/validate_color.py` compares independent native off/on processes across
-CPU, WRAM, SRAM, VRAM, VIP, devices, raw left/right video and audio. For every
-displayed pixel in both eyes it checks native brightness and the exact RGB
-result implied by the **installed package's** source mask. A missing visible
-assignment fails the run, distinguishing intentional red from uncovered art.
-All three opening allies also have per-eye semantic gates.
 
 The 0.2.0 baseline reports: [English combat](color-validation.json),
 [Japanese opening](color-japanese-validation.json),
@@ -163,16 +131,6 @@ no descriptor pointer into it was found. Those baseline reports predate the inde
 The 0.2.0 baseline uses framework commit
 `44988f34b3bcc089985d9686717005401a96900b`, unchanged by this expansion.
 Central issue: `beads-vb.4.6`.
-
-```powershell
-python tools/validate_color.py `
-  --framework '..\_wt-sd-gundam-vbrecomp' `
-  --exe 'build/campaign/SDGundamDimensionWarVirtualBoyRecomp.exe' `
-  --rom 'roms/sd_gundam.vb' --route 'tests/color-campaign-route.json' `
-  --english 'dist/sd-gundam-english-0.1.0.vbmod' `
-  --color 'dist/sd-gundam-color-0.2.0.vbmod' `
-  --out 'validation/color-new'
-```
 
 ![Title in booklet-inspired colors](color-title.png)
 

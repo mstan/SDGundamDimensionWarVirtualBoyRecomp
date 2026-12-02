@@ -5,7 +5,7 @@
 #include <cstdlib>
 
 static void select_language(int english) {
-    if (!vb_rom_patch_select(sd_gundam_text, sd_gundam_text_count, english)) {
+    if (!vb_rom_patch_select_hashed(sd_gundam_text, sd_gundam_text_count, english)) {
         std::fputs("SD Gundam: translation data failed its exact byte guards.\n", stderr);
         std::abort();
     }

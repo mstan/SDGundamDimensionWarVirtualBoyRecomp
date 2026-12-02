@@ -1,20 +1,14 @@
-# Adaptive widescreen mod
+# Widescreen
 
-Fresh builds include **Adaptive widescreen** with **Fit to screen** enabled.
+Build, packaging and runtime diagnostics live in the shared engine. This document retains title data formats and historical coverage. See the [shared build guide](https://github.com/mstan/vbrecomp/blob/master/docs/TITLE_BUILD.md); input routes remain under `tests/`.
+
+Fresh builds include **Widescreen** with **Fit to screen** enabled.
 Saved aspect and on/off choices are preserved. Select **Aspect ratio** in the
 Mods detail panel to change it. Widescreen works independently of English and
 color. Rebuild the game with the pinned framework when updating the package.
 
-```powershell
-.\tools\play.ps1 -Language en -Color on -Widescreen adaptive
-.\tools\play.ps1 -Widescreen '16:9'
-.\tools\play.ps1 -Widescreen '21:9'
-.\tools\play.ps1 -Widescreen '32:9'
-.\tools\play.ps1 -Widescreen off
-```
-
-Omitting `-Widescreen` preserves the profile's selection. The launcher saves
-both enablement and aspect. Adaptive follows the window when resized or
+The launcher saves both enablement and aspect, and keeps explicit choices
+when updating. Adaptive follows the window when resized or
 maximized; fixed modes retain their selected ratio and letterbox the window.
 The initial window uses the normal host size, so resize it to see a wider
 adaptive view. English and color remain selected when widescreen is disabled.
@@ -31,7 +25,8 @@ Widths round to even pixels to keep the original image centered without
 stretching individual sprites. The original Virtual Boy aspect is already
 close to 16:9, so its expansion is small. Narrow and portrait windows keep the
 full native image. Adaptive caps at 2048 pixels per eye for very wide windows.
-With `--stereo`, the two eyes remain stacked and aspect uses each eye's height.
+Display modes account for the available viewport of each eye. Choose Single
+eye, Stacked, Red/cyan anaglyph or Side by side in the shared Display feature.
 
 ## What expands
 
@@ -55,6 +50,11 @@ and endings remain outside the validated playthrough; unrecognized scenes
 automatically retain their original extent.
 
 ## Implementation and reference
+
+The engine owns the Widescreen catalog, aspect selection, saved options and
+viewport activation. `game-build.json` declares the title's supported feature;
+`src/widescreen_mod.cpp` and `src/widescreen_scene.cpp` supply only the scene,
+capture, classification and projection behavior specific to this game.
 
 `src/widescreen_mod.cpp` supplies title-specific recognition and layout policy
 to the framework's read-only VIP snapshot renderer. Tactical recognition uses
@@ -94,32 +94,12 @@ source provenance at that width. No guest ROM, memory, save or timing mutations
 are part of the mod. See the framework's `docs/VIEWPORT.md` for its contract,
 snapshot ownership and direct-CPU-framebuffer limitation.
 
-## Reproduce the checks
+## Historical check scope
 
-Keep a built copy of the committed color baseline (`c21b10c`, framework
-`44988f34`) and pass it as `--baseline`. Use separate output directories.
-
-```powershell
-python tools/validate_widescreen.py `
-  --framework '..\_wt-sd-gundam-vbrecomp' `
-  --exe 'build/widescreen/SDGundamDimensionWarVirtualBoyRecomp.exe' `
-  --baseline 'build/campaign/SDGundamDimensionWarVirtualBoyRecomp.exe' `
-  --route 'tests/widescreen-route.json' --aspect '32:9' `
-  --out 'validation/widescreen-new'
-```
-
-The validator checks nine guest/raw/audio planes across two independent native
-processes. At every checkpoint, both-eye snapshot replay at 384 pixels must
-match the original raster exactly. Every visible wide texel must retain its
-brightness and, with color enabled, match its assigned material. Additional
-tools validate real SDL resizing/pause/input, launcher options, and saved
-enablement/aspect plus battery SRAM across restarts. Reports below record the
-tested routes and binaries; this is an experimental presentation mod, not a
-complete campaign validation.
-
-Viewport implementation: `14a96341753f6fe4a7a81ec0939953d35abb6d99`;
-publication pin: `794a200f4001cb8314955794d2726ae1ea3f5123` (same runtime code).
-Central issues: `beads-vb.4.4` (game), `beads-vb.1.6` (shared renderer).
+The records below cover the listed earlier routes and binaries: the opening
+tactical view, selected battle scenes, several wide ratios, resizing and saved
+mod choices. They do not establish complete campaign coverage. Current builds
+and runtime diagnostics use the engine; title input data remains under `tests/`.
 
 ## Recorded results
 

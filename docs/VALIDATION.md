@@ -1,5 +1,7 @@
 # Japanese baseline validation
 
+Build, packaging and runtime diagnostics live in the shared engine. This document retains title data formats and historical coverage. See the [shared build guide](https://github.com/mstan/vbrecomp/blob/master/docs/TITLE_BUILD.md); input routes remain under `tests/`.
+
 Validated locally on 2026-09-11 using the original Japanese cartridge and
 independent instrumented Beetle. Framework: `5fdcf0c1ceeeb33963dacfc7daedfacba0449d91`;
 recomp-ui: `bca0bcc3949ef6f9bbb6b7b021b1ba50c13db4cb`. Build: Release with
@@ -47,16 +49,6 @@ fallback and are not the evidence for native-only success.
 ## Reproduce
 
 After building as described in the README, use new output directories:
-
-```powershell
-.\tools\validate.ps1 -Framework '..\_wt-sd-gundam-vbrecomp' `
-  -Python 'C:\Python312\python.exe' `
-  -Route 'tests/first-mission-route.json' -NativeOnly `
-  -Out 'validation/japanese-native-new'
-.\tools\validate.ps1 -Framework '..\_wt-sd-gundam-vbrecomp' `
-  -Python 'C:\Python312\python.exe' `
-  -Gates -Out 'validation/boot-gates-new'
-```
 
 The runtime still defaults to hybrid execution for untested paths. A match on
 this bounded route is not evidence that every game path is generated or correct.
