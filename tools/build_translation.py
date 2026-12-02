@@ -52,6 +52,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--rom', type=Path, default=root/'roms/sd_gundam.vb')
     p.add_argument('--framework', type=Path, required=True)
+    p.add_argument('--generated-dir', type=Path, required=True)
+    p.add_argument('--out-dir', type=Path, required=True)
     p.add_argument('--check-reference', action='store_true')
     p.add_argument('--reference-out', type=Path, help='Private reference image for independent audits; never the player ROM')
     args = p.parse_args()
@@ -63,7 +65,7 @@ def main():
     sys.path.insert(0, str(args.framework.resolve()))
     from recompiler.v810.analysis import RomImage
     image = RomImage.from_bytes(rom)
-    dispatch = (root/'generated/sd_gundam_dispatch.c').read_text(encoding='utf8')
+    dispatch = (args.generated_dir/'sd_gundam_dispatch.c').read_text(encoding='utf8')
     pcs = {int(pc, 16) for pc in re.findall(r'\{0x([0-9A-F]+)u, vb_fn_', dispatch)}
     if not pcs:
         raise ValueError('Missing generated instruction table')
@@ -102,9 +104,10 @@ def main():
         destination.write_bytes(target)
     header += ['static const VbRomDataPatch sd_gundam_text[] = {', *rows, '};',
                f'static const unsigned sd_gundam_text_count = {len(entries)};', '']
-    generated = root/'generated/sd_gundam_translation.h'
+    generated = args.generated_dir/'sd_gundam_translation.h'
+    generated.parent.mkdir(parents=True, exist_ok=True)
     generated.write_text('\n'.join(header), encoding='utf8', newline='\n')
-    dist = root/'dist'; dist.mkdir(exist_ok=True)
+    dist = args.out_dir; dist.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(dist/'sd-gundam-english-0.1.0.vbmod', 'w', zipfile.ZIP_DEFLATED) as z:
         for source_path, name in ((root/'mods/english/manifest.toml', 'manifest.toml'),
                                   (root/'translations/english.json', 'source/english.json')):
