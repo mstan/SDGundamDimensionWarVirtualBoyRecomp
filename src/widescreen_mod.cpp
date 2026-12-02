@@ -1,4 +1,5 @@
 #include "viewport.h"
+#include "presentation.h"
 #include "mod_runtime.h"
 #include "stub_abort.h"
 #include <cstring>
@@ -135,20 +136,11 @@ void arrange(const VbViewportScene* scene, int kind, int width, VbViewportLayout
         layout->object_shift[i] = (x - 192) * (width - 384) / 384;
     }
 }
-void activate() {
-    char aspect[32];
-    if (!vb_mod_option("aspect", aspect, sizeof(aspect)))
-        vb_stub_abort_simple("widescreen aspect option unavailable", 0);
-    unsigned n = 16;
-    if (!std::strcmp(aspect, "21:9")) n = 21;
-    else if (!std::strcmp(aspect, "32:9")) n = 32;
-    if (!vb_viewport_register("sd-gundam.adaptive-view", n, 9,
-        !std::strcmp(aspect, "adaptive"), classify, arrange, nullptr))
-        vb_stub_abort_simple("widescreen viewport registration failed", 0);
-}
 VB_MOD_CONSTRUCTOR(register_widescreen) {
     vb_viewport_track();
     sd_gundam_track_scene();
-    vb_mod_register_exclusive_plugin("sd-gundam.adaptive-view", "video.viewport", activate);
+    const VbWidescreenProjection projection{classify, arrange, nullptr, 0, nullptr};
+    if (!vb_presentation_register_widescreen(&projection, "sd-gundam.adaptive-view"))
+        vb_stub_abort_simple("Gundam projection registration failed", 0);
 }
 }

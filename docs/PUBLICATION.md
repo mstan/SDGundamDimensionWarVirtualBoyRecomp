@@ -4,20 +4,20 @@ This is an **early prototype; bugs are expected**. The opening and selected
 combat/save routes have substantial validation, but later missions, endings
 and every possible mod combination have not received a full playthrough.
 
-The repository follows Zero Racers with pinned `vbrecomp` and `recomp-ui`
-submodules, game-specific source and cartridge configuration, build helpers,
-editable mod sources, launcher artwork/notice, and recorded validation.
-The normal UI-enabled build creates these independent, default-off packages:
+The repository uses the shared engine build and packager, pinned dependencies,
+title data and hook bodies. Current independent presentation choices are:
 
-| Mod | Version | Source |
+| Feature | Default | Source |
 |---|---|---|
-| English story text | 0.1.0 | `mods/english`, `translations/english.json` |
-| Gundam reference colors | 0.2.2 | `mods/color`, `colors/` |
-| Adaptive widescreen | 0.1.0 | `mods/widescreen` |
+| English story text | Off | `mods/english`, `translations/english.json` |
+| Gundam reference colors | Off | `mods/color`, `colors/` |
+| Widescreen | On, Fit to screen | Shared engine plus `game-build.json` and title projection hooks |
+| Display | Single eye | Shared engine |
 
-Widescreen offers 16:9, 21:9, 32:9 and fit-to-window. The original Japanese ROM
-is required. Generated code and build/package outputs stay ignored; no ROM,
-reference patch archive, save file or private source capture is distributed.
+Widescreen offers 16:9, 21:9, 32:9 and Fit to screen. Original Japanese cartridge
+data is loaded at runtime; no ROM, reference patch archive, save or private source
+capture is distributed. Generated code and build outputs remain ignored.
+The recorded publication checks below describe the earlier named revisions.
 
 ## Clean-checkout verification
 

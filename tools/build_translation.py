@@ -1,11 +1,10 @@
-"""Build guarded native text; optionally export a private oracle reference image."""
+"""Derive hash-guarded native translation data from an unchanged original ROM."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
 import sys
-import zipfile
 
 ROM_SHA = '98d210dcbd1c5d836aa5bbf018eb26e971711b69b4423187bbb72178d5da9a92'
 REFERENCE_SHA = 'a143fb582956ce1f2214c0122a6cdd1f832bc82fb598c4d8a6b21102ccaab906'
@@ -53,7 +52,6 @@ def main():
     p.add_argument('--rom', type=Path, default=root/'roms/sd_gundam.vb')
     p.add_argument('--framework', type=Path, required=True)
     p.add_argument('--generated-dir', type=Path, required=True)
-    p.add_argument('--out-dir', type=Path, required=True)
     p.add_argument('--check-reference', action='store_true')
     p.add_argument('--reference-out', type=Path, help='Private reference image for independent audits; never the player ROM')
     args = p.parse_args()
@@ -86,10 +84,10 @@ def main():
         if off+len(data) > len(rom):
             raise ValueError('Text exceeds cartridge bounds')
         original = rom[off:off+len(data)]
-        for name, payload in [('source', original), ('target', data)]:
+        for name, payload in [('source_sha256', hashlib.sha256(original).digest()), ('target', data)]:
             values = ','.join(f'0x{b:02x}' for b in payload)
             header.append(f'static const uint8_t text_{name}_{i}[] = {{{values}}};')
-        rows.append(f'    {{0x{off:x}u,{len(data)}u,text_source_{i},text_target_{i}}},')
+        rows.append(f'    {{0x{off:x}u,{len(data)}u,text_source_sha256_{i},text_target_{i}}},')
         target[off:off+len(data)] = data
     target_sha = hashlib.sha256(target).hexdigest()
     if (args.check_reference or args.reference_out) and target_sha != REFERENCE_SHA:
@@ -102,18 +100,11 @@ def main():
             raise ValueError('Reference output already contains different data')
         destination.parent.mkdir(parents=True,exist_ok=True)
         destination.write_bytes(target)
-    header += ['static const VbRomDataPatch sd_gundam_text[] = {', *rows, '};',
+    header += ['static const VbRomHashPatch sd_gundam_text[] = {', *rows, '};',
                f'static const unsigned sd_gundam_text_count = {len(entries)};', '']
     generated = args.generated_dir/'sd_gundam_translation.h'
     generated.parent.mkdir(parents=True, exist_ok=True)
     generated.write_text('\n'.join(header), encoding='utf8', newline='\n')
-    dist = args.out_dir; dist.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(dist/'sd-gundam-english-0.1.0.vbmod', 'w', zipfile.ZIP_DEFLATED) as z:
-        for source_path, name in ((root/'mods/english/manifest.toml', 'manifest.toml'),
-                                  (root/'translations/english.json', 'source/english.json')):
-            entry = zipfile.ZipInfo(name, (2026, 9, 12, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(entry, source_path.read_bytes())
     print(json.dumps({'entries': len(entries), 'changed_bytes': sum(a != b for a,b in zip(rom,target)),
                       'generated_instructions_audited': len(pcs), 'code_overlaps': code_overlaps,
                       'translated_image_sha256': target_sha,
